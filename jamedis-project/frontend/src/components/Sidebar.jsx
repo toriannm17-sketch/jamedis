@@ -1,6 +1,6 @@
 import { NavLink } from 'react-router-dom';
 import { Activity, ShieldCheck } from 'lucide-react';
-import { linksForRole } from '../navLinks.js';
+import { linksForUser } from '../navLinks.js';
 
 // Desktop side menu. Shows only the links the signed-in role may use.
 export default function Sidebar({ user }) {
@@ -14,7 +14,7 @@ export default function Sidebar({ user }) {
       </div>
 
       <nav className="flex-1 space-y-1 px-3 py-6">
-        {linksForRole(user.role).map(({ to, label, icon: Icon, end }) => (
+        {linksForUser(user).map(({ to, label, icon: Icon, end }) => (
           <NavLink
             key={to}
             to={to}

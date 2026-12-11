@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Activity, LogOut, ShieldAlert, Pill, Syringe, HeartPulse, ShieldCheck } from 'lucide-react';
+import { Activity, LogOut, ShieldAlert, Pill, Syringe, HeartPulse, ShieldCheck, Building2, Fingerprint, Eye } from 'lucide-react';
 import api, { getErrorMessage } from '../api.js';
 import Alert from '../components/Alert.jsx';
-import { formatDate } from '../utils.js';
+import { formatDate, formatDateTime } from '../utils.js';
 
 // One card of the health summary (like the categories in a phone health app)
 function Section({ icon: Icon, title, tone, items, render }) {
@@ -38,6 +38,9 @@ function Section({ icon: Icon, title, tone, items, render }) {
 export default function PortalHome({ patient, onLogout }) {
   const [summary, setSummary] = useState(null);
   const [error, setError] = useState('');
+  const [access, setAccess] = useState([]);
+  const [activity, setActivity] = useState([]);
+  const [flash, setFlash] = useState('');
 
   useEffect(() => {
     api
@@ -45,6 +48,24 @@ export default function PortalHome({ patient, onLogout }) {
       .then(({ data }) => setSummary(data))
       .catch((err) => setError(getErrorMessage(err, 'Unable to load your health record.')));
   }, []);
+
+  const loadPrivacy = () => {
+    api.get('/api/portal/access').then(({ data }) => setAccess(data)).catch(() => {});
+    api.get('/api/portal/activity').then(({ data }) => setActivity(data)).catch(() => {});
+  };
+  useEffect(loadPrivacy, []);
+
+  // The patient can switch an institution's access off at any time.
+  const revoke = async (item) => {
+    if (!window.confirm(`Stop ${item.institution_name} from seeing your record?`)) return;
+    try {
+      const { data } = await api.post(`/api/portal/access/${item.id}/revoke`);
+      setFlash(data.message);
+      loadPrivacy();
+    } catch (err) {
+      setError(getErrorMessage(err, 'Unable to remove access.'));
+    }
+  };
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -73,6 +94,16 @@ export default function PortalHome({ patient, onLogout }) {
           <p>You only see the information your doctor has chosen to share with you. This page is read-only.</p>
         </div>
 
+        <div className="card flex items-start gap-3 p-5">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><Fingerprint size={20} /></div>
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Your JAMEDIS ID</p>
+            <p className="mt-0.5 text-xl font-semibold tracking-wide text-slate-900">{patient.jamedis_id || summary?.jamedis_id || '...'}</p>
+            <p className="mt-1 text-sm text-slate-500">Give this ID when you visit a clinic or pharmacy. They will also ask for the 6-digit code from your authenticator app, so only you can open your record.</p>
+          </div>
+        </div>
+
+        {flash && <Alert type="success" onClose={() => setFlash('')}>{flash}</Alert>}
         {error && <Alert>{error}</Alert>}
 
         {!summary && !error && (
@@ -124,6 +155,52 @@ export default function PortalHome({ patient, onLogout }) {
             />
           </div>
         )}
+
+        {/* Who can see my record, and who looked */}
+        <section className="card overflow-hidden">
+          <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-4">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><Building2 size={18} /></div>
+            <h2 className="text-base font-semibold text-slate-900">Who can see my record</h2>
+            <span className="ml-auto text-xs text-slate-400">{access.length}</span>
+          </div>
+          {access.length === 0 ? (
+            <p className="px-5 py-8 text-center text-sm text-slate-400">No institution currently has access.</p>
+          ) : (
+            <ul className="divide-y divide-slate-100">
+              {access.map((a) => (
+                <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900">{a.institution_name}</p>
+                    <p className="text-xs text-slate-500">
+                      {a.scope === 'pharmacy' ? 'Prescriptions and allergies only' : 'Full record'} · checked in {formatDateTime(a.checked_in_at)}
+                      {a.expires_at ? ` · until ${formatDateTime(a.expires_at)}` : ''}
+                    </p>
+                  </div>
+                  <button type="button" onClick={() => revoke(a)} className="btn-danger !px-3 !py-1.5 !text-xs">Remove access</button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="card overflow-hidden">
+          <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-4">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-600"><Eye size={18} /></div>
+            <h2 className="text-base font-semibold text-slate-900">Recent activity on my record</h2>
+          </div>
+          {activity.length === 0 ? (
+            <p className="px-5 py-8 text-center text-sm text-slate-400">Nothing yet.</p>
+          ) : (
+            <ul className="divide-y divide-slate-100">
+              {activity.map((a) => (
+                <li key={a.id} className="px-5 py-3 text-sm">
+                  <p className="text-slate-800">{a.institution_name || 'An institution'}: {a.action.replace(/[._]/g, ' ')}</p>
+                  <p className="text-xs text-slate-400">{formatDateTime(a.timestamp)}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </main>
     </div>
   );

@@ -1,27 +1,59 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Activity, Mail, Lock, Eye, EyeOff, Loader2, AlertCircle, ArrowLeft } from 'lucide-react';
+import { Activity, Mail, Lock, Eye, EyeOff, Loader2, AlertCircle, ArrowLeft, ShieldCheck } from 'lucide-react';
+import CodeInput from '../components/CodeInput.jsx';
 import api, { getErrorMessage } from '../api.js';
 
 export default function Login({ onLogin }) {
   const [mode, setMode] = useState('login'); // 'login' | 'forgot'
+  const [challenge, setChallenge] = useState(null); // set after the password step: { token, maskedEmail }
+  const [code, setCode] = useState('');
+  const [notice, setNotice] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  // Step 1: email + password. The server then emails a 6-digit code.
   const handleLogin = async (e) => {
     e.preventDefault();
     setError('');
     setLoading(true);
     try {
       const { data } = await api.post('/api/auth/login', { email, password });
-      onLogin(data);
+      setChallenge({ token: data.challenge_token, maskedEmail: data.masked_email });
+      setPassword('');
     } catch (err) {
       setError(getErrorMessage(err, 'Unable to sign in. Please try again.'));
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Step 2: the emailed code. On success the server returns the session token.
+  const handleVerify = async (e) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      const { data } = await api.post('/api/auth/verify-2fa', { challenge_token: challenge.token, code });
+      onLogin(data);
+    } catch (err) {
+      setError(getErrorMessage(err, 'Unable to verify the code.'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const resend = async () => {
+    setError('');
+    setNotice('');
+    try {
+      const { data } = await api.post('/api/auth/resend-2fa', { challenge_token: challenge.token });
+      setNotice(data.message);
+    } catch (err) {
+      setError(getErrorMessage(err, 'Unable to send a new code.'));
     }
   };
 
@@ -64,7 +96,30 @@ export default function Login({ onLogin }) {
             <span className="text-xl font-bold tracking-wide text-brand-900">JAMEDIS</span>
           </div>
 
-          {mode === 'login' ? (
+          {challenge ? (
+            <>
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
+                <ShieldCheck size={24} />
+              </div>
+              <h2 className="mt-5 text-2xl font-semibold text-slate-900">Check your email</h2>
+              <p className="mt-2 text-sm text-slate-500">
+                We sent a 6-digit code to <strong>{challenge.maskedEmail}</strong>. It expires in 10 minutes.
+              </p>
+              {error && <div role="alert" className="mt-6 flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><AlertCircle size={18} className="mt-0.5 shrink-0" /><span>{error}</span></div>}
+              {notice && <p className="mt-6 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
+              <form onSubmit={handleVerify} className="mt-6 space-y-5">
+                <CodeInput id="login_code" label="Verification code" value={code} onChange={setCode} autoFocus />
+                <button type="submit" disabled={loading || code.length !== 6} className="btn-primary w-full">
+                  {loading && <Loader2 size={18} className="animate-spin" />}
+                  {loading ? 'Verifying...' : 'Verify and sign in'}
+                </button>
+              </form>
+              <div className="mt-5 flex items-center justify-between text-sm">
+                <button type="button" onClick={() => { setChallenge(null); setCode(''); setError(''); setNotice(''); }} className="inline-flex items-center gap-1.5 font-medium text-slate-500 hover:text-slate-700"><ArrowLeft size={16} /> Start again</button>
+                <button type="button" onClick={resend} className="font-medium text-brand-700 hover:text-brand-800">Send a new code</button>
+              </div>
+            </>
+          ) : mode === 'login' ? (
             <>
               <h2 className="text-2xl font-semibold text-slate-900">Sign in to your account</h2>
               <p className="mt-2 text-sm text-slate-500">Use your institution email address.</p>
@@ -147,7 +202,8 @@ export default function Login({ onLogin }) {
 
               <div className="mt-8 rounded-lg border border-slate-200 bg-white p-4 text-xs leading-relaxed text-slate-500">
                 <p className="mb-1 font-semibold text-slate-700">Demo accounts (password: Password123)</p>
-                <p>admin@jamedis.com &middot; doctor@jamedis.com &middot; nurse@jamedis.com &middot {/* staff@jamedis.com */}</p>
+                <p>admin@ &middot; doctor@ &middot; nurse@ &middot; pharmacist@ &middot; superadmin@ (all @jamedis.com)</p>
+                <p className="mt-1">After the password, the email code is printed in the API terminal (demo mode).</p>
               </div>
             </>
           ) : (

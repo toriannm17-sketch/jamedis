@@ -69,7 +69,7 @@ export default function Referrals({ user }) {
       <div>
         <h1 className="text-2xl font-semibold text-slate-900">Referrals</h1>
         <p className="mt-1 text-sm text-slate-500">
-          Accepting a referral gives your institution access to the patient's record. Start a new referral from a patient's page.
+          Accepting a referral does not open the patient's record: check the patient in with their verification code when they arrive. Start a new referral from a patient's page.
         </p>
       </div>
 
@@ -104,7 +104,7 @@ export default function Referrals({ user }) {
         <ul className="space-y-4">
           {visible.map((r) => {
             // Link to the record only when this institution can actually open it
-            const canOpen = r.direction === 'outgoing' || ['accepted', 'completed'].includes(r.status);
+            const canOpen = r.direction === 'outgoing';
             return (
               <li key={r.id} className="card p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -135,6 +135,9 @@ export default function Referrals({ user }) {
                       <button type="button" className="btn-danger" onClick={() => setAnswering({ referral: r, status: 'declined' })}>Decline</button>
                     </>
                   )}
+                  {r.direction === 'incoming' && r.status === 'accepted' && (
+                    <Link to="/check-in" className="btn-secondary !py-2">Check the patient in</Link>
+                  )}
                   {r.direction === 'incoming' && r.status === 'accepted' && canRespond && (
                     <button type="button" className="btn-secondary !py-2" onClick={() => changeStatus(r, 'completed')}>Mark completed</button>
                   )}
@@ -159,7 +162,7 @@ export default function Referrals({ user }) {
               <textarea id="resp_note" rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} className="input" />
             </div>
             {answering.status === 'accepted' && (
-              <p className="text-xs text-slate-500">Your institution will be able to see this patient's record once you accept.</p>
+              <p className="text-xs text-slate-500">Accepting does not open the record. Check the patient in with their verification code when they arrive.</p>
             )}
             <div className="flex justify-end gap-3">
               <button type="button" className="btn-secondary" onClick={() => setAnswering(null)}>Cancel</button>
