@@ -5,9 +5,9 @@ import Alert from '../components/Alert.jsx';
 import Modal from '../components/Modal.jsx';
 import { formatDate, initials } from '../utils.js';
 
-const ROLES = ['admin', 'doctor', 'nurse', 'staff'];
 
 export default function Users({ user }) {
+  const ROLES = user.institution_type === 'pharmacy' ? ['admin', 'pharmacist', 'staff'] : ['admin', 'doctor', 'nurse', 'staff'];
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -45,7 +45,7 @@ export default function Users({ user }) {
   const openDialog = (next) => {
     setDialog(next);
     setDialogError('');
-    setForm(next.type === 'create' ? { first_name: '', last_name: '', email: '', password: '', role: 'nurse' } : { new_password: '' });
+    setForm(next.type === 'create' ? { first_name: '', last_name: '', email: '', password: '', role: ROLES.includes('nurse') ? 'nurse' : 'pharmacist', license_number: '' } : { new_password: '' });
   };
 
   // Submit either the "add user" or the "reset password" dialog
@@ -190,11 +190,17 @@ export default function Users({ user }) {
                     <input id="u_pw" type="password" required minLength={8} autoComplete="new-password" value={form.password} onChange={update('password')} className="input" />
                   </div>
                 </div>
+                {form.role === 'pharmacist' && (
+                  <div>
+                    <label htmlFor="u_lic" className="label">Pharmacy Council licence number</label>
+                    <input id="u_lic" required value={form.license_number} onChange={update('license_number')} className="input" />
+                  </div>
+                )}
               </>
             ) : (
               <div>
                 <label htmlFor="u_newpw" className="label">New password</label>
-                <input id="u_newpw" type="password" required minLength={8} autoComplete="new-password" value={form.new_password} onChange={update('new_password')} placeholder="At least 8 characters" className="input" />
+                <input id="u_newpw" type="password" required minLength={8} autoComplete="new-password" value={form.new_password} onChange={update('new_password')} placeholder="8+ characters, letters and numbers" className="input" />
               </div>
             )}
             <div className="flex justify-end gap-3">

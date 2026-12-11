@@ -11,6 +11,7 @@ const initialForm = {
   confirm_password: '',
   role: 'nurse',
   institution_id: '',
+  license_number: '',
 };
 
 export default function Signup() {
@@ -32,6 +33,12 @@ export default function Signup() {
   }, []);
 
   const update = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
+  const isPharmacy = institutions.find((i) => String(i.id) === String(form.institution_id))?.type === 'pharmacy';
+
+  // Pharmacies have different roles to hospitals: reset the role when the institution changes.
+  useEffect(() => {
+    setForm((f) => ({ ...f, role: isPharmacy ? 'pharmacist' : f.role === 'pharmacist' ? 'nurse' : f.role }));
+  }, [isPharmacy]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -107,15 +114,28 @@ export default function Signup() {
             <div>
               <label htmlFor="role" className="mb-1.5 block text-sm font-medium text-slate-700">Role</label>
               <select id="role" value={form.role} onChange={update('role')} className="input">
-                <option value="doctor">Doctor</option>
-                <option value="nurse">Nurse</option>
+                {isPharmacy ? (
+                  <option value="pharmacist">Pharmacist</option>
+                ) : (
+                  <>
+                    <option value="doctor">Doctor</option>
+                    <option value="nurse">Nurse</option>
+                  </>
+                )}
                 <option value="staff">Administrative staff</option>
               </select>
             </div>
 
+            {form.role === 'pharmacist' && (
+              <div className="sm:col-span-2">
+                <label htmlFor="license" className="mb-1.5 block text-sm font-medium text-slate-700">Pharmacy Council licence number</label>
+                <input id="license" required value={form.license_number} onChange={update('license_number')} className="input" />
+              </div>
+            )}
+
             <div>
               <label htmlFor="signup-password" className="mb-1.5 block text-sm font-medium text-slate-700">Password</label>
-              <input id="signup-password" type="password" required minLength={8} autoComplete="new-password" value={form.password} onChange={update('password')} placeholder="At least 8 characters" className="input" />
+              <input id="signup-password" type="password" required minLength={8} autoComplete="new-password" value={form.password} onChange={update('password')} placeholder="8+ characters, letters and numbers" className="input" />
             </div>
             <div>
               <label htmlFor="confirm_password" className="mb-1.5 block text-sm font-medium text-slate-700">Confirm password</label>

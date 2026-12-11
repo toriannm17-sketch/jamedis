@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Users, FileClock, ServerCog, UserPlus, RefreshCw, ShieldCheck, ScrollText,
-  CalendarCheck, HeartPulse, Pill, UserCog,
+  CalendarCheck, HeartPulse, Pill, UserCog, MessageSquare, ShieldAlert,
 } from 'lucide-react';
 import api, { getErrorMessage } from '../api.js';
 import Alert from '../components/Alert.jsx';
@@ -36,6 +36,9 @@ export default function Dashboard({ user }) {
   const location = useLocation();
   const navigate = useNavigate();
   const isClinical = ['doctor', 'nurse'].includes(user?.role);
+  // Pure administrators manage the institution; they do not browse patients.
+  const canSeePatients = ['doctor', 'nurse', 'staff'].includes(user?.role);
+  const canCheckIn = canSeePatients;
 
   const [stats, setStats] = useState(null);
   const [patients, setPatients] = useState([]);
@@ -52,7 +55,7 @@ export default function Dashboard({ user }) {
     try {
       const [s, p, l] = await Promise.all([
         api.get('/api/dashboard/stats'),
-        api.get('/api/patients'),
+        canSeePatients ? api.get('/api/patients') : Promise.resolve({ data: [] }),
         api.get('/api/audit-logs?limit=10'),
       ]);
       setStats(s.data);
@@ -64,7 +67,7 @@ export default function Dashboard({ user }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [canSeePatients]);
 
   useEffect(() => {
     load();
@@ -90,10 +93,12 @@ export default function Dashboard({ user }) {
             <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
             Refresh
           </button>
-          <Link to="/check-in" className="btn-primary">
-            <UserPlus size={16} />
-            Check in patient
-          </Link>
+          {canCheckIn && (
+            <Link to="/check-in" className="btn-primary">
+              <UserPlus size={16} />
+              Verify / check in patient
+            </Link>
+          )}
         </div>
       </div>
 
@@ -102,10 +107,16 @@ export default function Dashboard({ user }) {
 
       {/* Stats: the cards depend on the signed-in role */}
       <section className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3" aria-label="Key figures">
-        <StatCard icon={Users} label="Total patients" value={v(stats?.total_patients)} hint="Records your institution can access" to="/patients" />
+        <StatCard icon={Users} label="Total patients" value={v(stats?.total_patients)} hint="Records your institution can currently access" to={canSeePatients ? '/patients' : undefined} />
         <StatCard icon={CalendarCheck} label="Checked in today" value={v(stats?.checked_in_today)} hint="New check-ins since midnight" tone="emerald" />
         {stats?.pending_referrals !== undefined && (
           <StatCard icon={FileClock} label="Pending referrals" value={v(stats.pending_referrals)} hint="Waiting for your answer" tone="amber" to="/referrals" />
+        )}
+        {isClinical && stats?.open_queries !== undefined && (
+          <StatCard icon={MessageSquare} label="Open prescription queries" value={v(stats.open_queries)} hint="Pharmacist questions waiting for a reply" tone={stats.open_queries ? 'amber' : 'brand'} to="/queries" />
+        )}
+        {stats?.checkins_to_review > 0 && (
+          <StatCard icon={ShieldAlert} label="Check-ins to review" value={v(stats.checkins_to_review)} hint="Override or emergency access, see the audit log" tone="red" to="/audit" />
         )}
         {isClinical && (
           <>
@@ -113,7 +124,7 @@ export default function Dashboard({ user }) {
             <StatCard icon={Pill} label="Active prescriptions" value={v(stats?.active_prescriptions)} hint="Across your patients" />
           </>
         )}
-        {user?.role === 'admin' && (
+        {user?.is_admin && (
           <StatCard
             icon={UserCog}
             label="Staff accounts"
@@ -135,6 +146,7 @@ export default function Dashboard({ user }) {
 
       <div className="grid gap-8 xl:grid-cols-3">
         {/* Recent patients */}
+        {canSeePatients && (
         <section className="card xl:col-span-2">
           <div className="flex items-center justify-between border-b border-slate-200 p-5">
             <h2 className="text-base font-semibold text-slate-900">Recent check-ins</h2>
@@ -152,9 +164,9 @@ export default function Dashboard({ user }) {
             />
           )}
         </section>
-
+        )}
         {/* Activity: whole institution for admins, own actions for everyone else */}
-        <section className="card">
+        <section className={`card ${canSeePatients ? '' : 'xl:col-span-3'}`}>
           <div className="flex items-center gap-2.5 border-b border-slate-200 p-5">
             <ShieldCheck size={18} className="text-brand-600" />
             <h2 className="text-base font-semibold text-slate-900">{logScope === 'institution' ? 'Audit log' : 'My recent activity'}</h2>

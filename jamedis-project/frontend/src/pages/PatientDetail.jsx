@@ -83,6 +83,7 @@ function OverviewTab({ patient, canEdit, onChange }) {
             {[
               ['First name', patient.first_name],
               ['Last name', patient.last_name],
+              ['JAMEDIS ID', patient.jamedis_id],
               ['TRN', formatTrn(patient.trn)],
               ['Date of birth', `${formatDate(patient.date_of_birth)} (${calcAge(patient.date_of_birth)} yrs)`],
               ['Checked in at your institution', formatDateTime(patient.checked_in_at)],
@@ -498,7 +499,7 @@ function ReferralModal({ patient, ownInstitutionId, onClose, onSent }) {
   useEffect(() => {
     api
       .get('/api/institutions')
-      .then(({ data }) => setInstitutions(data.filter((i) => i.id !== ownInstitutionId)))
+      .then(({ data }) => setInstitutions(data.filter((i) => i.id !== ownInstitutionId && i.type !== 'pharmacy')))
       .catch((err) => setError(getErrorMessage(err, 'Unable to load institutions.')));
   }, [ownInstitutionId]);
 
@@ -539,7 +540,7 @@ function ReferralModal({ patient, ownInstitutionId, onClose, onSent }) {
           <label htmlFor="r_reason" className="label">Reason for referral</label>
           <textarea id="r_reason" required rows={4} maxLength={2000} value={form.reason} onChange={(e) => setForm((f) => ({ ...f, reason: e.target.value }))} className="input" />
         </div>
-        <p className="text-xs text-slate-500">If the other institution accepts, they will be able to see this patient's record.</p>
+        <p className="text-xs text-slate-500">If they accept, they still have to verify the patient before they can open the record.</p>
         <div className="flex justify-end gap-3">
           <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
           <button type="submit" disabled={saving} className="btn-primary">
@@ -615,7 +616,10 @@ export default function PatientDetail({ user }) {
               )}
               <div>
                 <h1 className="text-xl font-semibold text-slate-900">{patient.first_name} {patient.last_name}</h1>
-                <p className="text-sm text-slate-500">TRN {formatTrn(patient.trn)} · {calcAge(patient.date_of_birth)} years old</p>
+                <p className="text-sm text-slate-500">{patient.jamedis_id} · TRN {formatTrn(patient.trn)} · {calcAge(patient.date_of_birth)} years old</p>
+                {patient.needs_review && (
+                  <p className="mt-1 text-xs font-medium text-amber-700">Temporary override access{patient.expires_at ? ` until ${formatDateTime(patient.expires_at)}` : ''}. This check-in will be reviewed.</p>
+                )}
                 <span className={`mt-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${patient.is_photo_verified ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
                   {patient.is_photo_verified ? <BadgeCheck size={14} /> : <BadgeAlert size={14} />}
                   {patient.is_photo_verified ? 'Photo ID verified' : 'Photo ID not verified'}

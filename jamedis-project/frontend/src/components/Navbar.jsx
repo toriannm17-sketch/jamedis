@@ -1,6 +1,6 @@
 import { NavLink } from 'react-router-dom';
 import { LogOut, UserCircle2, Building2 } from 'lucide-react';
-import { linksForRole } from '../navLinks.js';
+import { linksForUser } from '../navLinks.js';
 import { roleLabel } from '../utils.js';
 
 // Top bar: mobile menu icons, institution name, signed-in user and log out button.
@@ -10,7 +10,7 @@ export default function Navbar({ user, onLogout }) {
       <div className="flex h-16 items-center justify-between gap-4 px-4 sm:px-8">
         {/* Mobile navigation (the sidebar is hidden below lg) */}
         <nav className="flex items-center gap-1 overflow-x-auto lg:hidden">
-          {linksForRole(user.role).map(({ to, label, icon: Icon, end }) => (
+          {linksForUser(user).map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
               to={to}

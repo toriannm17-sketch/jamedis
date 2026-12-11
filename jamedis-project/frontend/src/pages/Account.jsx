@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
-import api, { getErrorMessage } from '../api.js';
+import api, { getErrorMessage, replaceStaffToken } from '../api.js';
 import Alert from '../components/Alert.jsx';
 import { roleLabel } from '../utils.js';
 
@@ -17,7 +17,7 @@ export default function Account({ user }) {
     e.preventDefault();
     setError('');
     setSuccess('');
-    if (form.new_password.length < 8) return setError('New password must be at least 8 characters.');
+    if (form.new_password.length < 8 || !/[A-Za-z]/.test(form.new_password) || !/\d/.test(form.new_password)) return setError('New password needs 8+ characters with letters and numbers.');
     if (form.new_password !== form.confirm) return setError('The new passwords do not match.');
 
     setSaving(true);
@@ -26,6 +26,7 @@ export default function Account({ user }) {
         current_password: form.current_password,
         new_password: form.new_password,
       });
+      if (data.token) replaceStaffToken(data.token); // the old token stops working after a password change
       setSuccess(data.message);
       setForm({ current_password: '', new_password: '', confirm: '' });
     } catch (err) {
@@ -46,6 +47,7 @@ export default function Account({ user }) {
             ['Email', user.email],
             ['Role', roleLabel(user.role)],
             ['Institution', user.institution_name],
+            ...(user.license_number ? [['Licence number', user.license_number]] : []),
           ].map(([label, value]) => (
             <div key={label}>
               <dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">{label}</dt>
@@ -54,8 +56,6 @@ export default function Account({ user }) {
           ))}
         </dl>
       </section>
-      
-      Form panel 
       <section className="card p-6">
         <h2 className="text-base font-semibold text-slate-900">Change password</h2>
         <form onSubmit={submit} className="mt-5 space-y-4">
@@ -80,7 +80,6 @@ export default function Account({ user }) {
           </button>
         </form>
       </section>
-      
     </div>
   );
 }
