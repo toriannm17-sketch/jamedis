@@ -109,3 +109,24 @@ All demo staff passwords are `Password123`. The **email code is printed in the A
 | Email code never arrives | In `console` mode it is printed in the API terminal |
 | Patient code `already used` | Each authenticator code works once. Wait for the next one |
 | Everyone suddenly signed out | You changed a password, role or status (this signs the user out everywhere) |
+
+
+## Database Auditing and Security Monitoring
+
+JAMEDIS includes database audit monitoring and security
+verification procedures to support accountability, detect
+suspicious activity and protect sensitive patient information.
+
+The monitoring resources include:
+
+- Failed authentication and patient check-in monitoring.
+- Unauthorized access and account lockout monitoring.
+- Suspicious patient search activity.
+- Emergency and override access review.
+- Audit log integrity and database permission checks.
+- SSL/TLS connection verification.
+- Restricted monitoring account configuration.
+
+For configuration instructions, monitoring procedures,
+testing requirements and incident response guidance, see
+the [Audit Monitoring Documentation](docs/AUDIT-MONITORING.md).
