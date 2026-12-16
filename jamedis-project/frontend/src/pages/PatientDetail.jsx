@@ -8,10 +8,61 @@ import Alert from '../components/Alert.jsx';
 import Modal from '../components/Modal.jsx';
 import { formatDate, formatDateTime, calcAge, formatTrn, initials } from '../utils.js';
 
+/* --------------------------- Delete profile dialog --------------------------- */
+function DeleteProfileModal({ patient, onClose }) {
+  const navigate = useNavigate();
+  const [confirmId, setConfirmId] = useState('');
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const remove = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      await api.delete(`/api/patients/${patient.id}`, { data: { confirm_jamedis_id: confirmId, reason } });
+      navigate('/patients', { replace: true });
+    } catch (err) {
+      setError(getErrorMessage(err, 'Unable to delete this profile.'));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Modal title="Delete patient profile" onClose={onClose}>
+      <form onSubmit={remove} className="space-y-4">
+        {error && <Alert>{error}</Alert>}
+        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-900">
+          <p className="font-semibold">This cannot be undone.</p>
+          <p className="mt-1">
+            {patient.first_name} {patient.last_name}'s profile will be permanently deleted.
+          </p>
+        </div>
+        <div>
+          <label htmlFor="del_reason" className="label">Reason for deleting</label>
+          <input id="del_reason" required minLength={5} maxLength={200} className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Duplicate record created by mistake" />
+        </div>
+        <div>
+          <label htmlFor="del_id" className="label">Type the JAMEDIS ID <span className="font-mono font-semibold">{patient.jamedis_id}</span> to confirm</label>
+          <input id="del_id" required autoComplete="off" className="input font-mono" value={confirmId} onChange={(e) => setConfirmId(e.target.value)} />
+        </div>
+        <div className="flex justify-end gap-3">
+          <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
+          <button type="submit" disabled={busy || confirmId.trim().toUpperCase() !== patient.jamedis_id || reason.trim().length < 5} className="btn-danger">
+            {busy ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />} Delete profile permanently
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
 /* ------------------------------ Overview tab ------------------------------ */
 // Shows the patient's details; staff, nurses and doctors can edit them or verify the photo ID.
-function OverviewTab({ patient, canEdit, onChange }) {
+function OverviewTab({ patient, canEdit, onChange, canDelete }) {
   const [editing, setEditing] = useState(false);
+  const [showDelete, setShowDelete] = useState(false);
   const [form, setForm] = useState({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -108,7 +159,11 @@ function OverviewTab({ patient, canEdit, onChange }) {
               >
                 {patient.is_photo_verified ? <BadgeAlert size={16} /> : <BadgeCheck size={16} />}
                 {patient.is_photo_verified ? 'Mark photo ID as not verified' : 'Mark photo ID as verified'}
-              </button>
+                 </button>
+                 {canDelete && (
+                  <button type="button" className="btn-danger ml-auto" onClick={() => setShowDelete(true)}><Trash2 size={16} /> Delete profile</button>
+              )}
+              {showDelete && <DeleteProfileModal patient={patient} onClose={() => setShowDelete(false)} />}
             </div>
           )}
         </>
@@ -653,7 +708,7 @@ export default function PatientDetail({ user }) {
             </div>
             <div className="p-6">
               {tab === 'overview' && (
-                <OverviewTab patient={patient} canEdit={['doctor', 'nurse', 'staff'].includes(user.role)} onChange={setPatient} />
+                <OverviewTab patient={patient} canEdit={['doctor', 'nurse', 'staff'].includes(user.role)} canDelete={['doctor', 'nurse', 'staff'].includes(user.role)} onChange={setPatient} />
               )}
               {tab === 'health' && <HealthTab patientId={patient.id} role={user.role} />}
               {tab === 'notes' && <NotesTab patientId={patient.id} role={user.role} />}

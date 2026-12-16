@@ -360,6 +360,44 @@ router.patch('/:id', requireRole(...CLINICAL_ROLES), requireCapability('view_rec
   }
 });
 
+// PERMANENTLY deletes a patient profile and everything attached to it. The audit log keeps the record that it happened.
+router.delete('/:id', requireRole('doctor'), requireCapability('view_records'), requireAccess('clinical'), async (req, res, next) => {
+  try {
+    const { confirm_jamedis_id: confirmId, reason } = req.body || {};
+    const { rows } = await db.query('SELECT id, jamedis_id, registered_by_institution_id FROM patients WHERE id = $1', [req.patientId]);
+    const patient = rows[0];
+    if (!patient) return res.status(404).json({ message: 'Patient not found.' });
+
+    if (String(confirmId || '').trim().toUpperCase() !== patient.jamedis_id) {
+      return res.status(400).json({ message: "Type the patient's JAMEDIS ID exactly to confirm." });
+    }
+    if (String(reason || '').trim().length < 5) {
+      return res.status(400).json({ message: 'Give a reason for deleting this profile (at least 5 characters).' });
+    }
+    if (patient.registered_by_institution_id !== req.user.institution_id) {
+      return res.status(403).json({ message: 'Only the institution that registered this patient can delete the profile.' });
+    }
+    // Another institution also holds records: deleting would erase THEIR records too.
+    const shared = await db.query(
+      `SELECT 1 FROM patient_institution_access WHERE patient_id = $1 AND institution_id <> $2
+       UNION ALL
+       SELECT 1 FROM clinical_notes WHERE patient_id = $1 AND institution_id <> $2
+       LIMIT 1`,
+      [req.patientId, req.user.institution_id]
+    );
+    if (shared.rows[0]) {
+      return res.status(409).json({ message: 'Another institution also holds records for this patient, so the profile cannot be deleted here. Ask a platform administrator.' });
+    }
+
+    await db.query('DELETE FROM patients WHERE id = $1', [req.patientId]); // related rows go too (ON DELETE CASCADE)
+    res.locals.auditAction = 'patient.delete';
+    res.locals.auditDetails = { jamedis_id: patient.jamedis_id, reason: String(reason).trim().slice(0, 200) };
+    res.json({ message: 'Patient profile deleted.' });
+  } catch (err) {
+    next(err);
+  }
+});
+
 /* ------------------------------- Clinical notes ------------------------------- */
 router.get('/:id/notes', requireRole('doctor', 'nurse'), requireCapability('view_records'), requireAccess('clinical'), async (req, res, next) => {
   try {

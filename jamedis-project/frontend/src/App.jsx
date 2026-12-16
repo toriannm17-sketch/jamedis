@@ -23,6 +23,8 @@ import PortalRegister from './pages/PortalRegister.jsx';
 import PortalHome from './pages/PortalHome.jsx';
 import Sidebar from './components/Sidebar.jsx';
 import Navbar from './components/Navbar.jsx';
+import RegisterPatientV2 from './pages/RegisterPatientV2.jsx';
+import Schedule from './pages/Schedule.jsx';
 import { homeFor } from './navLinks.js';
 import { STAFF_KEY, PATIENT_KEY, readSession, writeSession, clearSession } from './api.js';
 
@@ -107,8 +109,10 @@ export default function App() {
         <Route path="/patients" element={<G roles={['doctor', 'nurse', 'staff']} caps="view_records"><Patients /></G>} />
         <Route path="/patients/:id" element={<G roles={['doctor', 'nurse', 'staff']} caps="view_records"><PatientDetail user={user} /></G>} />
         <Route path="/check-in" element={<G roles={['doctor', 'nurse', 'staff', 'pharmacist']}><CheckIn /></G>} />
-        <Route path="/register-patient" element={<G roles={['doctor', 'nurse', 'staff', 'pharmacist']}><RegisterPatient /></G>} />
+        <Route path="/register-patient" element={<G roles={['pharmacist']}><RegisterPatient /></G>} />
+        <Route path="/register-patientV2" element={<G roles={['doctor','nurse', 'staff', 'pharmacist']}><RegisterPatientV2 /></G>} />
         <Route path="/referrals" element={<G roles={['doctor', 'nurse']} caps="refer"><Referrals user={user} /></G>} />
+        <Route path="/schedule" element={<G roles={['doctor','nurse','staff','admin']}><Schedule /></G>} />
 
         <Route path="/pharmacy" element={<G roles={['pharmacist', 'staff']} caps="dispense"><PharmacyDashboard user={user} /></G>} />
         <Route path="/pharmacy/patients/:id" element={<G roles={['pharmacist', 'staff']} caps="dispense"><PharmacyPatient user={user} /></G>} />
