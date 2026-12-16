@@ -49,12 +49,12 @@ export default function PortalLogin({ onLogin }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-50 px-6 py-12">
       <div className="w-full max-w-md">
-        <div className="mb-8 flex items-center justify-center gap-2.5">
+        <Link to="/" aria-label="JAMEDIS home" className="mx-auto mb-8 flex w-fit items-center justify-center gap-2.5 rounded-lg">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-600">
             <Activity size={24} className="text-white" />
           </div>
           <span className="text-xl font-bold tracking-wide text-brand-900">JAMEDIS</span>
-        </div>
+        </Link>
 
         <div className="card p-8">
           {!challenge ? (
@@ -125,10 +125,6 @@ export default function PortalLogin({ onLogin }) {
             <p>jerome.thompson@example.com. The authenticator key is printed when you run <code>npm run db:seed</code>.</p>
           </div>
         )}
-
-        <p className="mt-6 text-center text-sm text-slate-500">
-          Hospital, clinic or pharmacy staff? <Link to="/login" className="font-semibold text-brand-700 hover:text-brand-800">Staff sign in</Link>
-        </p>
       </div>
     </div>
   );

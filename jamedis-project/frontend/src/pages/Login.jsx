@@ -66,12 +66,12 @@ export default function Login({ onLogin }) {
     <div className="flex min-h-screen">
       {/* Brand panel */}
       <div className="hidden w-1/2 flex-col justify-between bg-brand-900 p-12 text-brand-100 lg:flex">
-        <div className="flex items-center gap-2.5">
+        <Link to="/" aria-label="JAMEDIS home" className="flex w-fit items-center gap-2.5 rounded-lg">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/10">
             <Activity size={24} className="text-brand-200" />
           </div>
           <span className="text-xl font-bold tracking-wide text-white">JAMEDIS</span>
-        </div>
+        </Link>
 
         <div className="max-w-md">
           <h1 className="text-4xl font-semibold leading-tight text-white">
@@ -89,12 +89,12 @@ export default function Login({ onLogin }) {
       {/* Form panel */}
       <div className="flex w-full items-center justify-center px-6 py-12 lg:w-1/2">
         <div className="w-full max-w-md">
-          <div className="mb-8 flex items-center gap-2.5 lg:hidden">
+          <Link to="/" aria-label="JAMEDIS home" className="mb-8 flex w-fit items-center gap-2.5 rounded-lg lg:hidden">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-600">
               <Activity size={24} className="text-white" />
             </div>
             <span className="text-xl font-bold tracking-wide text-brand-900">JAMEDIS</span>
-          </div>
+          </Link>
 
           {challenge ? (
             <>
@@ -192,6 +192,19 @@ export default function Login({ onLogin }) {
                   {loading ? 'Signing in...' : 'Sign in'}
                 </button>
               </form>
+
+              <div className="mt-6 space-y-2 rounded-lg bg-slate-50 p-4 text-sm text-slate-600">
+                <p>
+                  <span className="font-semibold text-slate-800">Joining an institution already on JAMEDIS?</span>{' '}
+                  <Link to="/signup" className="font-semibold text-brand-700 hover:text-brand-800">Create a staff account</Link>
+                  <span className="block text-xs text-slate-500">An administrator at your institution approves it.</span>
+                </p>
+                <p>
+                  <span className="font-semibold text-slate-800">Is your hospital, clinic or pharmacy new to JAMEDIS?</span>{' '}
+                  <Link to="/register-institution" className="font-semibold text-brand-700 hover:text-brand-800">Register your institution</Link>
+                  <span className="block text-xs text-slate-500">Reviewed by the JAMEDIS team before anyone can sign in.</span>
+                </p>
+              </div>
 
               <p className="mt-3 text-center text-sm text-slate-500">
                 Are you a patient?{' '}
