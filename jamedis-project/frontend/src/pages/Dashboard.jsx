@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Users, FileClock, ServerCog, UserPlus, RefreshCw, ShieldCheck, ScrollText,
+  Users, FileClock, UserPlus, RefreshCw, ShieldCheck, Search, ScrollText,
   CalendarCheck, HeartPulse, Pill, UserCog, MessageSquare, ShieldAlert,
 } from 'lucide-react';
 import api, { getErrorMessage } from '../api.js';
@@ -94,10 +94,16 @@ export default function Dashboard({ user }) {
             Refresh
           </button>
           {canCheckIn && (
-            <Link to="/check-in" className="btn-primary">
-              <UserPlus size={16} />
-              Verify / check in patient
-            </Link>
+            <>
+              <Link to="/check-in" className="btn-primary">
+                <UserPlus size={16} />
+                Verify / Find patient
+              </Link>
+                <Link to="/register-patientV2" className="btn-primary">
+                <UserPlus size={16} />
+                Register New patient
+              </Link>
+            </>
           )}
         </div>
       </div>
@@ -134,14 +140,7 @@ export default function Dashboard({ user }) {
             to="/users"
           />
         )}
-        {/* Recent patients 
-        <StatCard
-          icon={ServerCog}
-          label="System status"
-          value={loading ? 'Checking' : error ? 'Degraded' : 'Operational'}
-          hint={error ? 'Some services are not responding' : 'API and database responding'}
-          tone={loading ? 'brand' : error ? 'red' : 'emerald'}
-        />*/}
+
       </section>
 
       <div className="grid gap-8 xl:grid-cols-3">
