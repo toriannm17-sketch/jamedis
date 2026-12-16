@@ -63,12 +63,12 @@ export default function Signup() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-50 px-6 py-12">
       <div className="w-full max-w-xl">
-        <div className="mb-8 flex items-center justify-center gap-2.5">
+        <Link to="/" aria-label="JAMEDIS home" className="mx-auto mb-8 flex w-fit items-center justify-center gap-2.5 rounded-lg">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-600">
             <Activity size={24} className="text-white" />
           </div>
           <span className="text-xl font-bold tracking-wide text-brand-900">JAMEDIS</span>
-        </div>
+        </Link>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
           <h1 className="text-2xl font-semibold text-slate-900">Create your account</h1>

@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, Users, UserPlus, Send, UserCog, ScrollText, Settings, Pill, MessageSquare, Building2,
+  LayoutDashboard, Users, UserPlus, Send, UserCog, ScrollText, Settings, Pill, MessageSquare, Building2, ShieldCheck,
 } from 'lucide-react';
 
 // One list drives both the sidebar and the mobile menu.
@@ -10,7 +10,8 @@ export const NAV_LINKS = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true, notRoles: ['pharmacist', 'superadmin'] },
   { to: '/pharmacy', label: 'Pharmacy desk', icon: Pill, roles: ['pharmacist', 'staff'], caps: 'dispense', end: true },
   { to: '/patients', label: 'Patients', icon: Users, roles: ['doctor', 'nurse', 'staff'], caps: 'view_records' },
-  { to: '/check-in', label: 'Verify / check in', icon: UserPlus, roles: ['doctor', 'nurse', 'staff', 'pharmacist'] },
+  { to: '/check-in', label: 'Verify / check in', icon: ShieldCheck, roles: ['doctor', 'nurse', 'staff', 'pharmacist'] },
+  { to: '/register-patient', label: 'Register new patient', icon: UserPlus, roles: ['doctor', 'nurse', 'staff', 'pharmacist'] },
   { to: '/referrals', label: 'Referrals', icon: Send, roles: ['doctor', 'nurse'], caps: 'refer' },
   { to: '/queries', label: 'Prescription queries', icon: MessageSquare, roles: ['doctor', 'nurse', 'pharmacist'], caps: 'message_prescriber' },
   { to: '/users', label: 'Users', icon: UserCog, admin: true },
